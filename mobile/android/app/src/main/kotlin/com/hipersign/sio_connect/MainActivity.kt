@@ -113,6 +113,14 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(pm.isIgnoringBatteryOptimizations(packageName))
                     }
                     "brand" -> result.success(android.os.Build.MANUFACTURER ?: "")
+                    // after the prayer alarm screen closes: back to the lock screen / previous app
+                    "background" -> {
+                        if (android.os.Build.VERSION.SDK_INT >= 27) {
+                            setShowWhenLocked(false)
+                            setTurnScreenOn(false)
+                        }
+                        result.success(moveTaskToBack(true))
+                    }
                     // Android 14+: may the app show full-screen alerts?
                     "fullscreen" -> {
                         val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager

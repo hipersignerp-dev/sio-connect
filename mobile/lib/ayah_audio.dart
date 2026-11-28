@@ -287,11 +287,18 @@ class _ListenAllButtonState extends State<ListenAllButton> {
     return url.startsWith('http') ? url : '${Api.baseUrl}$url';
   }
 
+  /// Plays one file to the end. True only if it finished (not stopped by a tap).
   Future<bool> _playUrl(String url, int run) async {
     await _p.setUrl(url);
     if (run != _run) return false;
-    await _p.play(); // returns when it stops or finishes
-    return run == _run && _p.processingState == ProcessingState.completed;
+    // wait for the real end of the file: play() alone can return before it
+    final end = _p.playerStateStream.firstWhere(
+      (st) => st.processingState == ProcessingState.completed || st.processingState == ProcessingState.idle,
+    );
+    unawaited(_p.play());
+    final st = await end;
+    await _p.pause();
+    return run == _run && st.processingState == ProcessingState.completed;
   }
 
   Future<void> _stop() async {

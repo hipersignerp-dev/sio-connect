@@ -1303,7 +1303,12 @@ class _AyahHeroState extends State<_AyahHero> with SingleTickerProviderStateMixi
 
   /// Listening to the end (or "I read it") opens 2 quick questions; both right = read today.
   void _finishedListening() {
-    if (!_done && !_busy) _quizThenRead();
+    if (_busy) return;
+    if (_done) {
+      toast(context, 'Noor is already watered today 💧 See you tomorrow!');
+      return;
+    }
+    _quizThenRead();
   }
 
   bool _quizOpen = false;

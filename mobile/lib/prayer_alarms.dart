@@ -253,10 +253,23 @@ class PrayerAlarms {
   static const initSettings = InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'));
 
   /// A prayer reminder was tapped, or rang full screen: show the alarm screen.
-  static void onTap(NotificationResponse r) => _open(r.payload, r.id);
+  static void onTap(NotificationResponse r) => _open(r.payload, r.id, fromApp: _inApp);
+
+  /// Was the app already open and in front when the reminder came (not brought up by it)?
+  /// Then closing the alarm stays in the app; otherwise it goes back to the lock screen.
+  static bool get _inApp =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      _resumedAt != null &&
+      DateTime.now().difference(_resumedAt!).inSeconds > 3;
+  static DateTime? _resumedAt;
+  static AppLifecycleListener? _watch;
+  static void _watchApp() {
+    _resumedAt ??= DateTime.now();
+    _watch ??= AppLifecycleListener(onResume: () => _resumedAt = DateTime.now());
+  }
 
   static String? _shown;
-  static void _open(String? payload, int? id) {
+  static void _open(String? payload, int? id, {bool fromApp = false}) {
     if (payload == null || !payload.startsWith('prayer|')) return;
     final parts = payload.split('|');
     if (parts.length < 3 || _shown == payload) return;
@@ -267,7 +280,7 @@ class PrayerAlarms {
         .push(
           MaterialPageRoute<void>(
             fullscreenDialog: true,
-            builder: (_) => PrayerAlarmScreen(prayer: parts[1], offset: int.tryParse(parts[2]) ?? 15, id: id),
+            builder: (_) => PrayerAlarmScreen(prayer: parts[1], offset: int.tryParse(parts[2]) ?? 15, id: id, fromApp: fromApp),
           ),
         )
         .whenComplete(() => _shown = null);
@@ -275,6 +288,7 @@ class PrayerAlarms {
 
   /// Opened by a reminder (the phone was locked, or the app was closed)? Called once the app is up.
   static Future<void> checkLaunch() async {
+    _watchApp();
     try {
       await _init();
       final d = await _plugin.getNotificationAppLaunchDetails();
@@ -282,6 +296,13 @@ class PrayerAlarms {
         final r = d!.notificationResponse;
         _open(r?.payload, r?.id);
       }
+    } catch (_) {}
+  }
+
+  /// Sends the app to the background, back to the lock screen or whatever was open before the alarm.
+  static Future<void> backToPhone() async {
+    try {
+      await _battery.invokeMethod('background');
     } catch (_) {}
   }
 
@@ -436,6 +457,6 @@ class PrayerAlarms {
       return;
     }
     await _plugin.show(id, title, body, details, payload: payload);
-    if (after) _open(payload, id);
+    if (after) _open(payload, id, fromApp: true);
   }
 }

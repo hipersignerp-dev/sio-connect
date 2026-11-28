@@ -9,10 +9,11 @@ import '../theme.dart';
 /// The full-screen reminder 15 minutes after the azan: it shows over the lock screen like an alarm,
 /// with the ayah being recited and its meaning, so people read what they hear.
 class PrayerAlarmScreen extends StatefulWidget {
-  const PrayerAlarmScreen({super.key, required this.prayer, required this.offset, this.id});
+  const PrayerAlarmScreen({super.key, required this.prayer, required this.offset, this.id, this.fromApp = false});
   final String prayer;
   final int offset;
   final int? id; // the notification, so closing this screen stops its sound
+  final bool fromApp; // opened by a test inside the app: stay in the app after closing
 
   @override
   State<PrayerAlarmScreen> createState() => _PrayerAlarmScreenState();
@@ -39,6 +40,8 @@ class _PrayerAlarmScreenState extends State<PrayerAlarmScreen> {
   Future<void> _close() async {
     await PrayerAlarms.stop(widget.id);
     if (mounted) Navigator.of(context).pop();
+    // rang on the lock screen or over another app: go back there, not into SIO Connect
+    if (!widget.fromApp) await PrayerAlarms.backToPhone();
   }
 
   @override
@@ -51,7 +54,10 @@ class _PrayerAlarmScreenState extends State<PrayerAlarmScreen> {
         : 'It’s time for ${widget.prayer}';
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) PrayerAlarms.stop(widget.id);
+        if (didPop) {
+          PrayerAlarms.stop(widget.id);
+          if (!widget.fromApp) PrayerAlarms.backToPhone();
+        }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
