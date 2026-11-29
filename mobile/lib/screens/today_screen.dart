@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../ayah_marker.dart';
 import '../app_state.dart';
 import '../home_widget_sync.dart';
 import '../noor.dart';
@@ -25,8 +26,6 @@ const _flame = Color(0xFFFF8A1F);
 // SIO blues
 const _deep = Color(0xFF0E3F70);
 const _sio = Color(0xFF1A62A8);
-const _lockEdge = Color(0xFFC3D3E4);
-const _lockInk = Color(0xFF8AA3BE);
 
 bool get _games => '${AppState.i.me['hide_games']}' != '1';
 
@@ -673,31 +672,16 @@ class _Node extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final today = s == _State.today;
-    final Widget inner = switch (s) {
-      _State.done => Icon(last ? Icons.flag_rounded : Icons.check_rounded, color: Colors.white, size: size * 0.46),
-      _State.today => Icon(kind == 'hadith' ? Icons.format_quote_rounded : Icons.menu_book_rounded, color: _sio, size: size * 0.42),
-      _State.locked => last
-          ? Icon(Icons.flag_outlined, color: _lockInk, size: size * 0.42)
-          : Text('$day', style: const TextStyle(color: _lockInk, fontWeight: FontWeight.w700, fontSize: 15)),
-    };
-    final circle = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: s == _State.done ? _sio : SioColors.background,
-        border: Border.all(
-          color: switch (s) {
-            _State.done => _sio,
-            _State.today => _sio,
-            _State.locked => _lockEdge,
-          },
-          width: today ? 3 : 1.5,
-        ),
-        boxShadow: today ? [BoxShadow(color: _sio.withValues(alpha: 0.25), blurRadius: 16, spreadRadius: 2)] : null,
-      ),
-      child: Center(child: inner),
+    final marker = AyahMarker(
+      number: day,
+      size: size,
+      state: switch (s) {
+        _State.done => MarkerState.done,
+        _State.today => MarkerState.today,
+        _State.locked => MarkerState.ahead,
+      },
     );
+    final circle = marker;
     return Semantics(
       button: true,
       label: 'Lesson $day${today ? ', today' : ''}',
