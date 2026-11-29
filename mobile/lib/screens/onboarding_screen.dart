@@ -165,12 +165,12 @@ class _FlowState extends State<_Flow> {
     final audio = [for (final u in (r['audio'] as List? ?? [])) '$u'];
     return _Page(
       emoji: '',
-      hero: const Noor(mood: NoorMood.hello, size: 110, stage: 0),
-      title: 'Meet Noor, your little sprout',
+      hero: const Noor(mood: NoorMood.hello, size: 110),
+      title: 'One ayah a day',
       text:
-          'One ayah a day waters Noor. Keep going and it grows, gets a bud and blooms. '
-          'Forget, and it gets thirsty. Read today’s ayah to plant it. Today is day 1!',
-      action: _read ? 'Next' : (_reading ? 'Saving…' : '💧  I read it'),
+          'Each day there is one short ayah or hadith, part of a weekly theme. Listen or read it, '
+          'reflect on 2 short questions, and build your streak. Today is day 1.',
+      action: _read ? 'Next' : (_reading ? 'Saving…' : 'I read it'),
       onAction: _read ? _next : _markRead,
       content: Container(
         padding: const EdgeInsets.all(16),

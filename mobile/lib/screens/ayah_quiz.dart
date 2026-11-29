@@ -56,7 +56,6 @@ class _QuizSheetState extends State<_QuizSheet> {
 
   int _i = 0;
   String? _picked;
-  bool _wrongOnce = false;
 
   _Q get _q => widget.qs[_i];
   bool get _right => _picked == _q.answer;
@@ -65,7 +64,6 @@ class _QuizSheetState extends State<_QuizSheet> {
     if (_picked != null) return;
     setState(() {
       _picked = o;
-      if (o != _q.answer) _wrongOnce = true;
     });
     if (o == _q.answer) {
       HapticFeedback.lightImpact();
@@ -171,7 +169,7 @@ class _QuizSheetState extends State<_QuizSheet> {
                         !_right
                             ? 'Try again'
                             : last
-                            ? (_wrongOnce ? 'Water Noor 💧' : 'Perfect! Water Noor 💧')
+                            ? 'Done'
                             : 'Next question',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),

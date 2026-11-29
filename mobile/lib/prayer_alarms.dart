@@ -236,7 +236,7 @@ class PrayerAlarms {
     final ml = PrayerTimes.ml[prayer] ?? '';
     if (offset < 0) return ('$prayer in ${-offset} minutes 🕌', 'Get ready for $prayer · $ml (${_hm(at)})');
     if (offset == 0) return ('It’s time for $prayer · $ml', '${_hm(at)} · Allahu Akbar 🕌');
-    return ('Did you pray $prayer? 🤲', '$prayer was at ${_hm(at)}. Noor is waiting for you 🌱');
+    return ('Did you pray $prayer? 🤲', '$prayer was at ${_hm(at)}.');
   }
 
   /// Can we ring at the exact minute? (Android 12+ asks the person once.)

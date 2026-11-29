@@ -2477,7 +2477,7 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
                   Expanded(
                     child: Text(
                       _int(me['total']) == 0
-                          ? 'Read today’s ayah to get on the board 🌱'
+                          ? 'Read today’s ayah to get on the board'
                           : _int(me['rank']) == 1
                           ? 'You’re on top! Keep reading every day to stay there 👑'
                           : ahead != null
@@ -2515,7 +2515,7 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
           if (top.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
-              child: Text('Nobody is on the board yet. Read today’s ayah and be #1! 🌱', textAlign: TextAlign.center),
+              child: Text('Nobody is on the board yet. Read today’s ayah to be the first.', textAlign: TextAlign.center),
             ),
           for (final p in top) _row(context, p),
           if (me != null && !inTop) ...[

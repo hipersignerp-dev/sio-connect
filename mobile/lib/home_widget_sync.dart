@@ -27,6 +27,7 @@ class HomeWidgetSync {
         final ml = '${r['text_ml'] ?? ''}';
         await HomeWidget.saveWidgetData<String>('w_text', ml.isNotEmpty ? ml : '“${r['text_en'] ?? ''}”');
         await HomeWidget.saveWidgetData<String>('w_ref', '${r['reference'] ?? ''}');
+        await HomeWidget.saveWidgetData<String>('w_ar', '${r['text_ar'] ?? ''}');
         await HomeWidget.saveWidgetData<String>('w_kind', '${r['kind'] ?? ''}');
         await HomeWidget.saveWidgetData<String>('w_day', _today());
       }

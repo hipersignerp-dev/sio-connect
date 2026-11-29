@@ -159,7 +159,7 @@ class _AssociateShellState extends State<AssociateShell> with WidgetsBindingObse
             height: 62,
             child: Row(
               children: [
-                item(0, Icons.spa_outlined, Icons.spa, 'Today'),
+                item(0, Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
                 item(1, Icons.event_outlined, Icons.event, 'Programmes'),
                 item(2, Icons.group_outlined, Icons.group, 'Friends'),
                 item(3, Icons.mosque_outlined, Icons.mosque, 'Prayer'),
@@ -1135,7 +1135,7 @@ class AyahReaderScreen extends StatelessWidget {
                 mood: mood,
                 text: rs['today'] == true
                     ? noorLine(mood, streak: _i(rs['current']), name: AppState.i.firstName, games: games)
-                    : 'Listen, then answer 2 quick questions to water me today 💧',
+                    : 'Listen, then reflect on 2 short questions.',
               ),
             );
           },
@@ -1305,7 +1305,7 @@ class _AyahHeroState extends State<_AyahHero> with SingleTickerProviderStateMixi
   void _finishedListening() {
     if (_busy) return;
     if (_done) {
-      toast(context, 'Noor is already watered today 💧 See you tomorrow!');
+      toast(context, 'Today’s reading is already done. See you tomorrow, in sha Allah.');
       return;
     }
     _quizThenRead();
@@ -1446,7 +1446,7 @@ class _AyahHeroState extends State<_AyahHero> with SingleTickerProviderStateMixi
               const Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
-                  'Listen till the end, then answer 2 quick questions to water Noor 💧',
+                  'Listen till the end, then reflect on 2 short questions.',
                   style: TextStyle(color: Color(0xFF6B8299), fontSize: 12),
                 ),
               ),
@@ -1510,7 +1510,7 @@ class _AyahHeroState extends State<_AyahHero> with SingleTickerProviderStateMixi
                             shape: const StadiumBorder(),
                           ),
                           onPressed: _busy ? null : _quizThenRead,
-                          icon: const Icon(Icons.water_drop_rounded, color: Colors.white),
+                          icon: const Icon(Icons.check_rounded, color: Colors.white),
                           label: Text(_busy ? 'Saving…' : 'I read it', style: const TextStyle(fontWeight: FontWeight.w800)),
                         ),
                       ),

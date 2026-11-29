@@ -84,7 +84,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
-    - assets/sprout/
     - assets/sounds/
   fonts:
     - family: AmiriQuran

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +11,6 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'card_screens.dart';
 import 'more_screen.dart';
-import 'today_screen.dart' show setPot;
 
 // A person's page, kept simple: who they are, their sprout and streak. Mine adds edit, SIO card and settings.
 
@@ -58,7 +56,6 @@ class MeScreen extends StatelessWidget {
         const SizedBox(height: 16),
         _SproutCard(p: p, mine: true),
         const SizedBox(height: 16),
-        if (p['_pots'] != null) ...[_PotPicker(unlocked: math.max(1, _i(p['_pots']))), const SizedBox(height: 16)],
         Row(
           children: [
             Expanded(
@@ -167,56 +164,29 @@ class _SproutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = _m(p['reading']);
     final cur = _i(r['current']);
-    final mood = moodOf(r);
-    final first = '${p['full_name'] ?? ''}'.split(' ').first;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFE6F2FD), Color(0xFFCFE5FA)]),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
+    final today = r['today'] == true;
+    Widget stat(String v, String l) => Expanded(
+      child: Column(
         children: [
-          Noor(mood: mood, size: 96, stage: sproutStage(cur)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mood == NoorMood.out
-                      ? (mine ? 'Your Noor dried up' : '$first’s Noor dried up')
-                      : sproutStageNames[sproutStage(cur)],
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: Color(0xFF0E3F70)),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF8A1F)),
-                    Text(
-                      ' $cur day${cur == 1 ? '' : 's'}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2F7BC4)),
-                    ),
-                    const SizedBox(width: 14),
-                    const Icon(Icons.emoji_events_rounded, color: Color(0xFFE5A400), size: 20),
-                    Text(
-                      ' best ${_i(r['best'])}',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF2F7BC4)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  r['today'] == true
-                      ? (mine ? 'Watered today ✓' : 'Watered today ✓')
-                      : cur == 0
-                      ? (mine ? 'Read today’s ayah to plant it again' : 'Not watered for a while')
-                      : (mine ? 'Thirsty: read today’s ayah' : 'Hasn’t watered yet today'),
-                  style: const TextStyle(color: Color(0xFF2F7BC4), fontSize: 13),
-                ),
-              ],
-            ),
-          ),
+          Text(v, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(l, style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12.5)),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF0E3F70), Color(0xFF1A62A8)]),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          Row(children: [stat('$cur', 'day streak'), stat('${_i(r['best']) > cur ? _i(r['best']) : cur}', 'best'), stat(today ? 'Yes' : 'Not yet', 'read today')]),
+          if (!today && cur == 0 && mine) ...[
+            const SizedBox(height: 10),
+            Text('Read today’s ayah to start again', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
+          ],
         ],
       ),
     );
@@ -285,7 +255,7 @@ class NudgeButton extends StatelessWidget {
       icon: const Text('👋', style: TextStyle(fontSize: 22)),
       onPressed: () async {
         HapticFeedback.mediumImpact();
-        burst(bctx, emojis: const ['👋', '💧', '🌱'], count: 12, power: 0.7);
+        burst(bctx, emojis: const ['👋'], count: 8, power: 0.6);
         try {
           final r = _m(await Api.call('${Api.m}nudge', {'member': member}));
           if (context.mounted) toast(context, r['already'] == 1 ? 'Already nudged today' : 'Nudge sent 👋');
@@ -298,104 +268,4 @@ class NudgeButton extends StatelessWidget {
 }
 
 /// Noor's pots: one new colour from each week's chest. Tap one you've won to use it.
-class _PotPicker extends StatefulWidget {
-  const _PotPicker({required this.unlocked});
-  final int unlocked;
 
-  @override
-  State<_PotPicker> createState() => _PotPickerState();
-}
-
-class _PotPickerState extends State<_PotPicker> {
-  @override
-  Widget build(BuildContext context) {
-    final keys = potColours.keys.toList();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      decoration: BoxDecoration(
-        color: SioColors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFCFE5FA)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Text(
-              'NOOR’S POTS · ${widget.unlocked} of ${keys.length}',
-              style: const TextStyle(color: Color(0xFF1A62A8), fontWeight: FontWeight.w900, letterSpacing: 1.2, fontSize: 12),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, top: 2, bottom: 6),
-            child: Text(
-              'Finish a week of the series to open its chest and win a new pot.',
-              style: TextStyle(color: SioColors.textSecondary, fontSize: 12.5),
-            ),
-          ),
-          GridView.count(
-            crossAxisCount: 4,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 0.82,
-            children: [
-              for (var i = 0; i < keys.length; i++)
-                Builder(
-                  builder: (context) {
-                    final k = keys[i];
-                    final won = i < widget.unlocked;
-                    final mine = Noor.myPot == k;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () async {
-                        HapticFeedback.selectionClick();
-                        if (!won) {
-                          toast(
-                            context,
-                            'Finish ${i - widget.unlocked + 1} more week${i - widget.unlocked + 1 == 1 ? '' : 's'} to win this one 🎁',
-                          );
-                          return;
-                        }
-                        setState(() {});
-                        await setPot(k);
-                        if (mounted) setState(() {});
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: mine ? const Color(0xFFE6F2FD) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: mine ? const Color(0xFF1A62A8) : Colors.transparent, width: 2),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Opacity(
-                              opacity: won ? 1 : 0.3,
-                              child: Noor(mood: NoorMood.happy, size: 52, pot: k, animate: false),
-                            ),
-                            Text(
-                              won ? potColours[k]!.$1 : '🔒',
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: won ? SioColors.ink : SioColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}

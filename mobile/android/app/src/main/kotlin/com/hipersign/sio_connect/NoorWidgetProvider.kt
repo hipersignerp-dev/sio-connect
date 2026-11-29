@@ -43,41 +43,29 @@ class NoorState(
             return NoorState(cal, fresh, readToday, streak, games, name, mood)
         }
 
-        /** The little sky-and-hill picture behind Noor, coloured for the mood ("sq" 2x2 or "wide" 4x2). */
-        fun scene(context: Context, shape: String, mood: String): Int {
-            val id = context.resources.getIdentifier("widget_scene_${shape}_$mood", "drawable", context.packageName)
-            return if (id != 0) id else context.resources.getIdentifier("widget_scene_${shape}_hello", "drawable", context.packageName)
-        }
-
-        fun stage(streak: Int) = when {
-            streak >= 100 -> 4
-            streak >= 30 -> 3
-            streak >= 7 -> 2
-            streak >= 3 -> 1
-            else -> 0
-        }
-
-        /** The sprout picture for a mood at the size the streak has grown to (dried-up seedling when out). */
-        fun face(context: Context, mood: String, streak: Int): Int {
-            val img = when (mood) {
-                "happy" -> "happy"
-                "out" -> "out"
-                "waiting" -> "waiting"
-                "worried", "urgent" -> "sad"
-                else -> "hello"
+        /** "Fajr|05:01,Dhuhr|12:21,..." → "Asr 3:42 PM" (the next one from now; tomorrow's Fajr after Isha). */
+        fun nextPrayer(times: String): String {
+            if (times.isEmpty()) return ""
+            val now = Calendar.getInstance()
+            val mins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val list = times.split(",").mapNotNull {
+                val p = it.split("|")
+                if (p.size != 2) return@mapNotNull null
+                val hm = p[1].split(":")
+                if (hm.size != 2) return@mapNotNull null
+                Pair(p[0], (hm[0].toIntOrNull() ?: return@mapNotNull null) * 60 + (hm[1].toIntOrNull() ?: 0))
             }
-            val st = if (mood == "out") 0 else stage(streak)
-            val id = context.resources.getIdentifier("sprout_s${st}_$img", "drawable", context.packageName)
-            return if (id != 0) id else R.drawable.noor_hello
+            if (list.isEmpty()) return ""
+            val next = list.firstOrNull { it.second > mins } ?: list.first()
+            val h = next.second / 60
+            val m = next.second % 60
+            val h12 = if (h % 12 == 0) 12 else h % 12
+            return "${next.first} " + String.format(Locale.US, "%d:%02d %s", h12, m, if (h < 12) "AM" else "PM")
         }
     }
 }
 
-/**
- * Small 2×2 widget, Duolingo-style: big streak number, a short nudge with the person's name, and Noor the sprout
- * in its pot at the bottom (bigger as the streak grows). The colour follows Noor's mood (sky blue in the morning, dusk purple in the evening, red late
- * at night, gold once today's ayah is read, grey when the light went out).
- */
+/** Small 2×2 widget: the streak, whether today's ayah is done, and the next prayer, on SIO deep blue. */
 class NoorWidgetProvider : HomeWidgetProvider() {
     override fun onUpdate(
         context: Context,
@@ -86,30 +74,26 @@ class NoorWidgetProvider : HomeWidgetProvider() {
         widgetData: SharedPreferences,
     ) {
         val st = NoorState.of(widgetData)
-        val first = st.name.split(" ").firstOrNull { it.isNotEmpty() } ?: ""
-        val n = if (first.isEmpty()) "" else "$first! "
         val says = when (st.mood) {
-            "happy" -> if (first.isEmpty()) "Watered today 💧" else "Thank you, $first 💧"
-            "hello" -> "${n}Ayah time? ☀️"
-            "waiting" -> "${n}One ayah? 👀"
-            "worried" -> "${n}I’m thirsty 🥺"
-            "urgent" -> "${n}Water me! 💧"
-            else -> if (first.isEmpty()) "I dried up… 🥀" else "$first… I dried up 🥀"
+            "happy" -> "Done for today ✓"
+            "out" -> "Start again today"
+            "worried", "urgent" -> "Today’s ayah is still waiting"
+            else -> "Today’s ayah is waiting"
         }
-        val scene = NoorState.scene(context, "sq", st.mood)
-        val pic = NoorState.face(context, st.mood, st.streak)
+        val prayer = NoorState.nextPrayer(widgetData.getString("w_times", "") ?: "")
         for (id in appWidgetIds) {
             val v = RemoteViews(context.packageName, R.layout.noor_widget)
-            v.setImageViewResource(R.id.n_scene, scene)
-            v.setImageViewResource(R.id.n_noor, pic)
             v.setTextViewText(R.id.n_says, says)
             if (st.games) {
                 v.setViewVisibility(R.id.n_flame, View.VISIBLE)
                 v.setTextViewText(R.id.n_streak, st.streak.toString())
+                v.setTextViewText(R.id.n_label, if (st.streak == 1) "day streak" else "day streak")
             } else {
                 v.setViewVisibility(R.id.n_flame, View.GONE)
-                v.setTextViewText(R.id.n_streak, if (st.readToday) "✓" else "Noor")
+                v.setTextViewText(R.id.n_streak, if (st.readToday) "✓" else "SIO")
+                v.setTextViewText(R.id.n_label, "Today’s reading")
             }
+            v.setTextViewText(R.id.n_prayer, if (prayer.isEmpty()) "" else "Next: $prayer")
             v.setOnClickPendingIntent(R.id.n_root, HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java))
             appWidgetManager.updateAppWidget(id, v)
         }

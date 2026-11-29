@@ -46,7 +46,7 @@ Future<void> _invite() async {
   await SharePlus.instance.share(
     ShareParams(
       text:
-          'Grow a little sprout with me on SIO Connect 🌱 One ayah a day keeps it alive. Let’s keep our streaks '
+          'Join me on SIO Connect: one ayah a day, with a weekly theme. Let’s keep our streaks '
           'together! $link',
     ),
   );
@@ -149,13 +149,13 @@ class _FriendsListState extends State<_FriendsList> {
           const Center(child: Noor(mood: NoorMood.waiting, size: 120, stage: 1)),
           const SizedBox(height: 8),
           Text(
-            'Sprouts grow better together',
+            'Better together',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: SioColors.ink),
           ),
           const SizedBox(height: 4),
           Text(
-            'Add friends and you’ll see each other’s sprout every day. Nudge them when theirs is thirsty.',
+            'Add friends to see each other’s streaks and remind them when they haven’t read yet.',
             textAlign: TextAlign.center,
             style: TextStyle(color: SioColors.textSecondary, height: 1.4),
           ),
@@ -169,7 +169,7 @@ class _FriendsListState extends State<_FriendsList> {
           ),
         ],
         if (friends.isNotEmpty) ...[
-          SectionTitle('Today: $watered of ${friends.length} watered their sprout'),
+          SectionTitle('Today: $watered of ${friends.length} have read'),
           for (final p in friends) _FriendSprout(p: p),
         ],
       ];
@@ -203,9 +203,7 @@ class _FriendSprout extends StatelessWidget {
     final r = _m(p['reading']);
     final cur = _i(r['current']);
     final today = r['today'] == true;
-    final mood = moodOf(r);
     final together = _i(_m(p['together'])['current']);
-    final first = '${p['full_name'] ?? ''}'.split(' ').first;
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () => push(context, PersonView(member: '${p['member']}')),
@@ -218,8 +216,8 @@ class _FriendSprout extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Noor(mood: mood, size: 64, stage: sproutStage(cur), animate: false),
-            const SizedBox(width: 8),
+            Avatar('${p['full_name'] ?? ''}', radius: 24, photo: p['photo']),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,10 +231,10 @@ class _FriendSprout extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     today
-                        ? '💧 Watered today · 🔥 $cur'
+                        ? 'Read today · $cur-day streak'
                         : cur == 0
-                        ? '🥀 $first’s sprout dried up'
-                        : '🥺 Thirsty · 🔥 $cur',
+                        ? 'No streak right now'
+                        : 'Not yet today · $cur-day streak',
                     style: TextStyle(
                       color: today ? const Color(0xFF2F7BC4) : SioColors.textSecondary,
                       fontSize: 13,
@@ -245,7 +243,7 @@ class _FriendSprout extends StatelessWidget {
                   ),
                   if (together > 1)
                     Text(
-                      '🤝 $together days together',
+                      '$together days in a row together',
                       style: TextStyle(color: today ? const Color(0xFF2F7BC4) : SioColors.textSecondary, fontSize: 12),
                     ),
                 ],

@@ -79,13 +79,13 @@ class Notify {
     final name = Api.prefs.getString('noor_name') ?? '';
     await _plugin.show(
       id,
-      'Noor 🌱',
+      'Today’s ayah',
       noorLine(mood, streak: streak, name: name, games: games),
       NotificationDetails(
         android: AndroidNotificationDetails(
           'sio_reading',
           'Daily ayah reminder',
-          channelDescription: 'Noor reminds you once or twice a day, only if you haven’t read yet',
+          channelDescription: 'A reminder once or twice a day, only if you haven’t read yet',
           importance: Importance.high,
           priority: Priority.high,
           largeIcon: DrawableResourceAndroidBitmap('noor_${mood.name}'),

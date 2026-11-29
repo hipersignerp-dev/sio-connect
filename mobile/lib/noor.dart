@@ -1,8 +1,7 @@
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Noor: SIO Connect's little sprout in an SIO-blue pot. One ayah a day waters it. It grows with the streak
+/// (Formerly a sprout character; now a plain status badge and reminder lines.) Noor: SIO Connect's little sprout in an SIO-blue pot. One ayah a day waters it. It grows with the streak
 /// (seedling → sprout → growing → first bud → in bloom), gets thirsty through the day while today's ayah waits,
 /// and dries up when a day is missed. The same pictures are used by the home-screen widgets and notifications.
 enum NoorMood {
@@ -62,52 +61,41 @@ String? nextGrowth(int streak) {
   return left == 1 ? '1 more day until $what' : '$left more days until $what';
 }
 
-String _img(NoorMood m) => switch (m) {
-  NoorMood.happy => 'happy',
-  NoorMood.hello => 'hello',
-  NoorMood.waiting => 'waiting',
-  NoorMood.worried || NoorMood.urgent => 'sad',
-  NoorMood.out => 'out',
-  NoorMood.celebrate => 'celebrate',
-};
 
-/// What Noor says. A different line each day (picked by the date), so it doesn't feel like a robot.
+/// The reminder line for the moment: plain and respectful, a different one each day (picked by the date).
 String noorLine(NoorMood m, {int streak = 0, String name = '', bool games = true, DateTime? now}) {
   final n = name.isEmpty ? '' : ', $name';
   final s = games && streak > 0;
   final lines = switch (m) {
     NoorMood.happy || NoorMood.celebrate => [
-      if (s) '$streak days$n! I’m growing so well 🌱',
-      'Alhamdulillah! You watered me today 💧',
-      'Thank you$n. I feel so fresh now. See you tomorrow!',
-      if (s) 'MashaAllah, $streak days! Look how tall I’m getting.',
+      if (s) '$streak-day streak. Done for today.',
+      'Today’s reading is done. See you tomorrow, in sha Allah.',
+      'Done for today. MashaAllah$n.',
     ],
     NoorMood.hello => [
-      'Assalamu Alaikum$n! ☀️ One ayah to water me?',
-      'Good morning$n. I’m ready for today’s ayah.',
-      'Morning! Let’s grow together today 🌱',
+      'Assalamu alaikum$n. Today’s ayah is ready.',
+      'Start the day with today’s ayah.',
+      if (s) 'Day ${streak + 1} is waiting. Two minutes.',
     ],
     NoorMood.waiting => [
-      'I’m waiting for you$n 👀 Just one ayah.',
-      'A quick break? One ayah and I’ll be happy.',
-      if (s) 'Your $streak-day sprout is getting a little thirsty.',
-      'I saved today’s ayah for you$n.',
+      'Today’s ayah is waiting$n.',
+      'A short break for today’s ayah?',
+      if (s) 'Keep your $streak-day streak going.',
     ],
     NoorMood.worried => [
-      'I’m getting thirsty$n… 🥺',
-      if (s) 'Please don’t let me dry up after $streak days!',
-      'Just one minute before the day ends?',
-      'My leaves are drooping… one ayah and I’ll stand up again.',
+      if (s) 'Your $streak-day streak ends tonight if you skip today.',
+      'Today’s ayah is still waiting$n.',
+      'Two minutes before the day ends?',
     ],
     NoorMood.urgent => [
-      if (s) 'Only a few hours left$n. Don’t let $streak days dry up 😢',
-      'I’m so thirsty$n! One ayah before you sleep?',
-      'Quick, before midnight! Water me with one ayah 💧',
+      if (s) 'Last hours to keep your $streak-day streak.',
+      'One ayah before you sleep$n?',
+      'The day is almost over. Today’s ayah is still waiting.',
     ],
     NoorMood.out => [
-      'I dried up$n… 🥀 Water me today and I’ll grow again.',
-      'I missed you yesterday. Let’s start again together?',
-      'Every day is a new start. Plant me again$n?',
+      'A new start today$n. Read today’s ayah.',
+      'Missed a day? Start again today.',
+      'Every day is a new start. Today’s ayah is ready.',
     ],
   };
   final d = now ?? DateTime.now();
@@ -137,62 +125,32 @@ class Noor extends StatefulWidget {
   State<Noor> createState() => _NoorState();
 }
 
-class _NoorState extends State<Noor> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animate) _c.repeat();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
+class _NoorState extends State<Noor> {
   @override
   Widget build(BuildContext context) {
-    final st = widget.mood == NoorMood.out ? 0 : (widget.stage ?? sproutStage(Noor.myStreak));
-    final pot = potColours.containsKey(widget.pot ?? Noor.myPot) ? (widget.pot ?? Noor.myPot) : 'blue';
-    Widget layer(String f) => Image.asset(
-      'assets/sprout/$f.png',
+    // A simple round badge in SIO blue: no character, just what the moment is about.
+    final (IconData icon, Color bg, Color fg) = switch (widget.mood) {
+      NoorMood.happy || NoorMood.celebrate => (Icons.check_rounded, const Color(0xFF1A62A8), Colors.white),
+      NoorMood.hello || NoorMood.waiting => (Icons.menu_book_rounded, const Color(0xFFE6F0FA), const Color(0xFF1A62A8)),
+      NoorMood.worried || NoorMood.urgent => (Icons.schedule_rounded, const Color(0xFFFFF1E3), const Color(0xFFD9650B)),
+      NoorMood.out => (Icons.refresh_rounded, const Color(0xFFEDF1F5), const Color(0xFF6B7785)),
+    };
+    final d = widget.size * 0.72;
+    return SizedBox(
       width: widget.size,
       height: widget.size,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-    );
-    final img = SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: Stack(children: [layer('p${st}_${_img(widget.mood)}'), layer('pot_$pot')]),
-    );
-    if (!widget.animate) return img;
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, child) {
-          final t = _c.value * 2 * math.pi;
-          final happy = widget.mood == NoorMood.happy || widget.mood == NoorMood.celebrate;
-          final droop = widget.mood == NoorMood.out;
-          final sway = droop ? 0.0 : math.sin(t) * (happy ? 0.05 : 0.03);
-          final squash = happy ? 1 + math.sin(t * 2).abs() * 0.04 : 1.0;
-          return Transform(
-            alignment: Alignment.bottomCenter,
-            transform: Matrix4.identity()
-              ..rotateZ(sway)
-              ..scaleByDouble(1 / squash, squash, 1, 1),
-            child: child,
-          );
-        },
-        child: img,
+      child: Center(
+        child: Container(
+          width: d,
+          height: d,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+          child: Icon(icon, color: fg, size: d * 0.5),
+        ),
       ),
     );
   }
 }
 
-/// Noor in a speech row: the sprout and what it says.
 class NoorSays extends StatelessWidget {
   const NoorSays({super.key, required this.mood, required this.text, this.light = false, this.size = 64});
   final NoorMood mood;
