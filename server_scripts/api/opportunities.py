@@ -1,5 +1,6 @@
 # The student board: scholarships, exam & admission notices, careers, study circles, notes and blood
 # requests for my area (and everywhere), open ones first, newest first.
+# @include blocks
 kind = args.get("kind") or None
 filters = {"status": "Open"}
 if kind:
@@ -13,7 +14,10 @@ me = ctx["member"].name if ctx["member"] else None
 lead = bool(ctx["caps"]["send_notice"] or ctx["caps"]["manage_events"])
 out = []
 names = {}
+hidden = set(blocked_ids(me))
 for r in rows:
+    if r.posted_by and r.posted_by in hidden:
+        continue
     if SCOPE_UNITS is not None and r.area and r.area != ctx["area"]:
         continue
     if r.last_date and str(r.last_date) < today and r.kind != "Notes":

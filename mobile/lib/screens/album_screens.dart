@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
 import '../app_state.dart';
+import '../safety.dart';
 import '../fx.dart';
 import '../links.dart';
 import '../theme.dart';
@@ -549,6 +550,11 @@ class _PhotoViewerState extends State<PhotoViewer> {
         foregroundColor: Colors.white,
         title: Text('${_i + 1} / ${_photos.length}', style: const TextStyle(color: Colors.white)),
         actions: [
+          IconButton(
+            tooltip: 'Report photo',
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => reportContent(context, kind: 'Photo', target: '${_p['name']}', what: 'this photo'),
+          ),
           if (canManage)
             IconButton(
               tooltip: 'Delete photo',

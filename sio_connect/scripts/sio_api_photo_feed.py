@@ -283,6 +283,16 @@ def add_reactions(photos, me):
         p["my_reaction"] = mine
     return photos
 # --- end album helpers ---
+# --- blocks (shared): people a member has blocked, or who blocked them ---
+def blocked_ids(member):
+    # both ways: if either has blocked the other, they don't see each other's posts, photos, requests or nudges
+    if not member:
+        return []
+    rows = frappe.db.sql(
+        """select if(member = %s, blocked, member) from `tabSIO Block` where member = %s or blocked = %s""",
+        (member, member, member))
+    return [r[0] for r in rows]
+# --- end blocks ---
 m = ctx["member"]
 out = []
 if m:
@@ -290,6 +300,7 @@ if m:
     tags = frappe.get_all("SIO Photo Tag", filters={"member": ["in", who]}, fields=["photo", "album", "creation"],
                           order_by="creation desc", limit=120)
     seen = []
+    hidden = set(blocked_ids(m.name))
     for t in tags:
         if t.photo in seen:
             continue
@@ -300,7 +311,10 @@ if m:
             continue
         people = []
         me_in = False
-        for x in frappe.get_all("SIO Photo Tag", filters={"photo": t.photo}, pluck="member"):
+        tagged = frappe.get_all("SIO Photo Tag", filters={"photo": t.photo}, pluck="member")
+        if hidden and [x for x in tagged if x in hidden]:
+            continue
+        for x in tagged:
             if x == m.name:
                 me_in = True
             c = mini(x)

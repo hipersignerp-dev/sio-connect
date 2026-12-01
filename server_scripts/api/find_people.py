@@ -1,5 +1,6 @@
 # Find people by username or name to add as friends.
 # @include journey
+# @include blocks
 m = ctx["member"]
 q = (args.get("q") or "").strip().lower().lstrip("@")
 if len(q) < 2:
@@ -12,7 +13,10 @@ else:
         order by (username = %(exact)s) desc, full_name limit 30""",
         {"q": like, "me": m.name if m else "__none__", "exact": q}, as_dict=True)
     out = []
+    hidden = set(blocked_ids(m.name if m else None))
     for r in rows:
+        if r.name in hidden:
+            continue
         c = card(r)
         c["friend"] = friend_state(m.name, r.name)["state"] if m else "none"
         out.append(c)

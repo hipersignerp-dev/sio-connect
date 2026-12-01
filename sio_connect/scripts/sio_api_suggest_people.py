@@ -231,6 +231,16 @@ def badges_for(m):
                     "progress": min(got[0], got[1]), "goal": got[1]})
     return {"badges": out, "reading": reading, "attendance": att, "quiz": qs, "friends": friends, "invited": invited}
 # --- end journey helpers ---
+# --- blocks (shared): people a member has blocked, or who blocked them ---
+def blocked_ids(member):
+    # both ways: if either has blocked the other, they don't see each other's posts, photos, requests or nudges
+    if not member:
+        return []
+    rows = frappe.db.sql(
+        """select if(member = %s, blocked, member) from `tabSIO Block` where member = %s or blocked = %s""",
+        (member, member, member))
+    return [r[0] for r in rows]
+# --- end blocks ---
 m = ctx["member"]
 out = []
 if m:
@@ -238,6 +248,8 @@ if m:
         """select if(requester = %s, addressee, requester) from `tabSIO Friend`
         where requester = %s or addressee = %s""", (m.name, m.name, m.name))])
     taken.add(m.name)
+    for b in blocked_ids(m.name):
+        taken.add(b)
     area = ctx["area"] or "__none__"
     rows = frappe.db.sql(
         """select name, full_name, username, photo, unit, member_role from `tabSIO Member`

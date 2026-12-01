@@ -1,10 +1,11 @@
 # Nudge a friend who hasn't read today: they get "X nudged you 👋". Once a day per friend.
 # @include journey
+# @include blocks
 m = ctx["member"]
 if not m:
     frappe.throw(_("Your student record is not set up yet."))
 other = args.get("member")
-if friend_state(m.name, other)["state"] != "friends":
+if friend_state(m.name, other)["state"] != "friends" or other in blocked_ids(m.name):
     frappe.throw(_("You can nudge only your friends."))
 title = m.full_name + " nudged you 👋"
 today = frappe.utils.nowdate()

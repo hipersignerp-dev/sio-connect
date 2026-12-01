@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../safety.dart';
 import '../api.dart';
 import '../notify.dart';
 import '../ayah_audio.dart';
@@ -1698,16 +1699,28 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
                     ),
                   ),
                 ),
-                if (isMe || AppState.i.can('approve_members'))
-                  IconButton(
-                    tooltip: 'Delete',
-                    icon: const Icon(Icons.more_horiz),
-                    onPressed: () async {
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_horiz),
+                  onSelected: (v) async {
+                    if (v == 'delete') {
                       if (await _confirm(context, 'Delete this post?') && context.mounted) {
                         run(context, () => Api.call('${Api.m}post_action', {'name': p['name'], 'action': 'delete'}));
                       }
-                    },
-                  ),
+                    } else if (v == 'report') {
+                      await reportContent(context, kind: 'Post', target: '${p['name']}', what: 'this post');
+                    } else if (v == 'block') {
+                      await blockPerson(context, '${by['member']}', '${by['full_name'] ?? ''}');
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    if (isMe || AppState.i.can('approve_members'))
+                      const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    if (!isMe) ...[
+                      const PopupMenuItem(value: 'report', child: Text('Report post')),
+                      PopupMenuItem(value: 'block', child: Text('Block ${by['full_name'] ?? ''}')),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),

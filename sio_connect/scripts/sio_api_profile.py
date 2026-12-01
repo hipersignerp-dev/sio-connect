@@ -231,6 +231,16 @@ def badges_for(m):
                     "progress": min(got[0], got[1]), "goal": got[1]})
     return {"badges": out, "reading": reading, "attendance": att, "quiz": qs, "friends": friends, "invited": invited}
 # --- end journey helpers ---
+# --- blocks (shared): people a member has blocked, or who blocked them ---
+def blocked_ids(member):
+    # both ways: if either has blocked the other, they don't see each other's posts, photos, requests or nudges
+    if not member:
+        return []
+    rows = frappe.db.sql(
+        """select if(member = %s, blocked, member) from `tabSIO Block` where member = %s or blocked = %s""",
+        (member, member, member))
+    return [r[0] for r in rows]
+# --- end blocks ---
 m = ctx["member"]
 target = args.get("member")
 if not target and args.get("username"):
@@ -244,11 +254,15 @@ p = frappe.db.get_value("SIO Member", target, ["name", "full_name", "username", 
 if not p or (p.status != "Active" and not (m and p.name == m.name)):
     frappe.throw(_("Person not found."), frappe.DoesNotExistError)
 me_name = m.name if m else None
+i_blocked = bool(me_name) and p.name != me_name and frappe.db.exists("SIO Block", {"member": me_name, "blocked": p.name})
+if me_name and p.name != me_name and not i_blocked and p.name in blocked_ids(me_name):
+    frappe.throw(_("Person not found."), frappe.DoesNotExistError)
 st = {"state": "self", "request": None} if p.name == me_name else (friend_state(me_name, p.name) if me_name
                                                                     else {"state": "none", "request": None})
 b = badges_for(p)
 out = card(p)
 out["friend"] = st
+out["blocked"] = 1 if i_blocked else 0
 out.update(about(p))
 out["area"] = p.area
 out["mobile"] = p.mobile if can_see_phone(m, p) else None
@@ -273,6 +287,8 @@ for t in frappe.get_all("SIO Photo Tag", filters={"member": p.name}, fields=["ph
         ph.append({"name": t.photo, "file_url": url, "album": t.album,
                    "album_title": frappe.db.get_value("SIO Album", t.album, "title")})
 out["photos"] = ph
+if i_blocked:
+    out["photos"] = []
 if st["state"] in ("self", "friends"):
     out["posts"] = frappe.get_all("SIO Post", filters={"member": p.name},
                                   fields=["name", "kind", "badge", "title", "body", "cheers", "creation"],

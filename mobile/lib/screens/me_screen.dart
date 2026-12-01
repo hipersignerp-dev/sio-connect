@@ -7,6 +7,7 @@ import '../api.dart';
 import '../app_state.dart';
 import '../fx.dart';
 import '../noor.dart';
+import '../safety.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'card_screens.dart';
@@ -96,7 +97,20 @@ class PersonView extends StatelessWidget {
       builder: (context, p) {
         final st = '${_m(p['friend'])['state']}';
         final mobile = '${p['mobile'] ?? ''}';
+        final blocked = '${p['blocked']}' == '1';
         return [
+          if (st != 'self')
+            Align(
+              alignment: Alignment.centerRight,
+              child: PersonSafetyMenu(member: '${p['member']}', name: '${p['full_name'] ?? ''}', blocked: blocked),
+            ),
+          if (blocked)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: SioColors.dangerBg, borderRadius: BorderRadius.circular(12)),
+              child: Text('You blocked this person. Tap ⋮ to unblock.', style: TextStyle(color: SioColors.danger)),
+            ),
           _Who(p: p),
           const SizedBox(height: 16),
           if (p['hide_games'] != 1 && p['reading'] != null) ...[_SproutCard(p: p), const SizedBox(height: 16)],

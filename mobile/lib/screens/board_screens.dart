@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../fx.dart';
 import '../links.dart';
+import '../safety.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -171,10 +172,12 @@ class _BoardCard extends StatelessWidget {
                       style: TextStyle(color: SioColors.warning, fontSize: 11, fontWeight: FontWeight.w800),
                     ),
                   ),
-                if (x['can_delete'] == true)
-                  PopupMenuButton<String>(
+                PopupMenuButton<String>(
                     padding: EdgeInsets.zero,
                     onSelected: (v) async {
+                      if (v == 'report') {
+                        return reportContent(context, kind: 'Board post', target: '${x['name']}', what: 'this post');
+                      }
                       final ok = await run(
                         context,
                         () => Api.call('${Api.m}opportunity_action', {'name': x['name'], 'action': v}),
@@ -183,8 +186,11 @@ class _BoardCard extends StatelessWidget {
                       if (ok) onChanged();
                     },
                     itemBuilder: (_) => [
-                      PopupMenuItem(value: 'close', child: Text(blood ? 'Found a donor, close' : 'Close')),
-                      const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      if (x['can_delete'] == true) ...[
+                        PopupMenuItem(value: 'close', child: Text(blood ? 'Found a donor, close' : 'Close')),
+                        const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                      if (x['mine'] != true) const PopupMenuItem(value: 'report', child: Text('Report')),
                     ],
                   ),
               ],

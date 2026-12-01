@@ -1,6 +1,7 @@
 # Home feed: recent programme photos that my friends or I are tagged in (newest first), with who is in each.
 # @include journey
 # @include albums
+# @include blocks
 m = ctx["member"]
 out = []
 if m:
@@ -8,6 +9,7 @@ if m:
     tags = frappe.get_all("SIO Photo Tag", filters={"member": ["in", who]}, fields=["photo", "album", "creation"],
                           order_by="creation desc", limit=120)
     seen = []
+    hidden = set(blocked_ids(m.name))
     for t in tags:
         if t.photo in seen:
             continue
@@ -18,7 +20,10 @@ if m:
             continue
         people = []
         me_in = False
-        for x in frappe.get_all("SIO Photo Tag", filters={"photo": t.photo}, pluck="member"):
+        tagged = frappe.get_all("SIO Photo Tag", filters={"photo": t.photo}, pluck="member")
+        if hidden and [x for x in tagged if x in hidden]:
+            continue
+        for x in tagged:
             if x == m.name:
                 me_in = True
             c = mini(x)

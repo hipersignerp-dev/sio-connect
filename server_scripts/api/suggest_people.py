@@ -1,5 +1,6 @@
 # People you may know: active members of my unit, then my area, who aren't friends yet (and no request pending).
 # @include journey
+# @include blocks
 m = ctx["member"]
 out = []
 if m:
@@ -7,6 +8,8 @@ if m:
         """select if(requester = %s, addressee, requester) from `tabSIO Friend`
         where requester = %s or addressee = %s""", (m.name, m.name, m.name))])
     taken.add(m.name)
+    for b in blocked_ids(m.name):
+        taken.add(b)
     area = ctx["area"] or "__none__"
     rows = frappe.db.sql(
         """select name, full_name, username, photo, unit, member_role from `tabSIO Member`

@@ -231,11 +231,21 @@ def badges_for(m):
                     "progress": min(got[0], got[1]), "goal": got[1]})
     return {"badges": out, "reading": reading, "attendance": att, "quiz": qs, "friends": friends, "invited": invited}
 # --- end journey helpers ---
+# --- blocks (shared): people a member has blocked, or who blocked them ---
+def blocked_ids(member):
+    # both ways: if either has blocked the other, they don't see each other's posts, photos, requests or nudges
+    if not member:
+        return []
+    rows = frappe.db.sql(
+        """select if(member = %s, blocked, member) from `tabSIO Block` where member = %s or blocked = %s""",
+        (member, member, member))
+    return [r[0] for r in rows]
+# --- end blocks ---
 m = ctx["member"]
 if not m:
     frappe.throw(_("Your student record is not set up yet."))
 other = args.get("member")
-if friend_state(m.name, other)["state"] != "friends":
+if friend_state(m.name, other)["state"] != "friends" or other in blocked_ids(m.name):
     frappe.throw(_("You can nudge only your friends."))
 title = m.full_name + " nudged you 👋"
 today = frappe.utils.nowdate()

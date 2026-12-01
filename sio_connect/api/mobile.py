@@ -47,6 +47,11 @@ def approve_member(**kwargs):
 
 
 @frappe.whitelist()
+def block_member(**kwargs):
+	api("sio_api_block_member", guest=False)
+
+
+@frappe.whitelist()
 def checkin(**kwargs):
 	api("sio_api_checkin", guest=False)
 
@@ -212,6 +217,11 @@ def members(**kwargs):
 
 
 @frappe.whitelist()
+def my_blocks(**kwargs):
+	api("sio_api_my_blocks", guest=False)
+
+
+@frappe.whitelist()
 def my_feedback(**kwargs):
 	api("sio_api_my_feedback", guest=False)
 
@@ -307,8 +317,18 @@ def remind_task(**kwargs):
 
 
 @frappe.whitelist()
+def report_content(**kwargs):
+	api("sio_api_report_content", guest=False)
+
+
+@frappe.whitelist()
 def report_error(**kwargs):
 	api("sio_api_report_error", guest=False)
+
+
+@frappe.whitelist()
+def reports_inbox(**kwargs):
+	api("sio_api_reports_inbox", guest=False)
 
 
 @frappe.whitelist()

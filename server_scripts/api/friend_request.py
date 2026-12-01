@@ -1,5 +1,6 @@
 # Send a friend request (member), accept / decline one (request, accept=1/0), or unfriend (member, remove=1).
 # @include journey
+# @include blocks
 m = ctx["member"]
 if not m:
     frappe.throw(_("Your student record is not set up yet."))
@@ -28,6 +29,8 @@ else:
     if not other or other == m.name or not frappe.db.exists("SIO Member", other):
         frappe.throw(_("Pick a person."))
     st = friend_state(m.name, other)
+    if not frappe.utils.cint(args.get("remove")) and other in blocked_ids(m.name):
+        frappe.throw(_("You can't send a friend request to this person."))
     if frappe.utils.cint(args.get("remove")):
         if st["request"]:
             frappe.delete_doc("SIO Friend", st["request"], ignore_permissions=True)

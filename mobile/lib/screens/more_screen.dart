@@ -12,6 +12,7 @@ import '../update_service.dart';
 import '../photo.dart';
 import 'settings_sheets.dart';
 import 'prayer_sound_screen.dart';
+import '../safety.dart';
 import '../bug_report.dart';
 import '../widgets.dart';
 import '../location.dart';
@@ -193,6 +194,12 @@ class MoreScreen extends StatelessWidget {
                   },
                 ),
                 SioTile(
+                  icon: Icons.block,
+                  title: 'Blocked people',
+                  subtitle: 'People you have blocked. Unblock them here',
+                  onTap: () => push(context, const BlockedPeopleScreen()),
+                ),
+                SioTile(
                   icon: Icons.music_note_outlined,
                   title: 'Prayer reminder sounds',
                   subtitle: 'Azan sound, the ayah after, test',
@@ -218,6 +225,13 @@ class MoreScreen extends StatelessWidget {
                 ),
                 const _ShakeTile(),
               ],
+              if (AppState.i.can('handle_feedback') || AppState.i.can('manage_units'))
+                SioTile(
+                  icon: Icons.flag_outlined,
+                  title: 'Reported content',
+                  subtitle: 'Posts, photos and people reported by students',
+                  onTap: () => push(context, const ReportsInboxScreen()),
+                ),
               if (AppState.i.can('handle_feedback'))
                 SioTile(
                   icon: Icons.bug_report,
