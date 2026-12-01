@@ -265,12 +265,48 @@ class _ListenAllButtonState extends State<ListenAllButton> {
   String _part = ''; // '' idle, 'ar' Arabic, 'ml' Malayalam, 'load'
   int _run = 0; // a new tap cancels the old run
 
+  Future<String?>? _ml; // the Malayalam file's address, looked up as soon as the screen opens
+  Future<bool>? _ready; // both parts loaded into the player ahead of the tap
+  bool _withMl = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ml = widget.malayalam.isEmpty ? Future<String?>.value(null) : _mlUrl();
+    _ready = _prepare();
+  }
+
   @override
   void dispose() {
     _run++;
     _tts.stop();
     _p.dispose();
     super.dispose();
+  }
+
+  AudioSource _src(String url) {
+    try {
+      // ignore: experimental_member_use
+      return LockCachingAudioSource(Uri.parse(url)); // kept on the phone, so the next listen is instant
+    } catch (_) {
+      return AudioSource.uri(Uri.parse(url));
+    }
+  }
+
+  /// Arabic, then Malayalam, as one list the player buffers in advance: no wait between the two.
+  Future<bool> _prepare() async {
+    if (widget.urls.isEmpty) return false;
+    String? ml;
+    try {
+      ml = await _ml!.timeout(const Duration(seconds: 6), onTimeout: () => null);
+    } catch (_) {}
+    _withMl = ml != null;
+    try {
+      await _p.setAudioSources([for (final u in widget.urls) _src(u), if (ml != null) _src(ml)], preload: true);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<String?> _mlUrl() async {
@@ -289,9 +325,13 @@ class _ListenAllButtonState extends State<ListenAllButton> {
 
   /// Plays one file to the end. True only if it finished (not stopped by a tap).
   Future<bool> _playUrl(String url, int run) async {
-    await _p.setUrl(url);
+    await _p.setAudioSource(_src(url));
     if (run != _run) return false;
-    // wait for the real end of the file: play() alone can return before it
+    return _playToEnd(run);
+  }
+
+  /// Plays whatever is loaded to the very end (play() alone can return early).
+  Future<bool> _playToEnd(int run) async {
     final end = _p.playerStateStream.firstWhere(
       (st) => st.processingState == ProcessingState.completed || st.processingState == ProcessingState.idle,
     );
@@ -303,29 +343,44 @@ class _ListenAllButtonState extends State<ListenAllButton> {
 
   Future<void> _stop() async {
     _run++;
-    await _p.stop();
+    await _p.pause();
     await _tts.stop();
+    _ready = _prepare(); // ready again for the next tap
     if (mounted) setState(() => _part = '');
   }
 
   Future<void> _start() async {
     final run = ++_run;
     setState(() => _part = widget.urls.isEmpty ? 'load' : 'ar');
-    final ml = widget.malayalam.isEmpty ? Future<String?>.value(null) : _mlUrl(); // fetch while Arabic plays
     try {
-      for (final u in widget.urls) {
-        if (!await _playUrl(u, run)) return;
+      final ready = await (_ready ?? Future.value(false));
+      if (run != _run) return;
+      if (ready) {
+        await _p.seek(Duration.zero, index: 0);
+        final n = widget.urls.length;
+        final sub = _p.currentIndexStream.listen((i) {
+          if (mounted && run == _run && i != null) setState(() => _part = i >= n ? 'ml' : 'ar');
+        });
+        final ok = await _playToEnd(run);
+        await sub.cancel();
+        if (!ok) return;
+        if (_withMl || widget.malayalam.isEmpty) return _done(run);
+      } else {
+        for (final u in widget.urls) {
+          if (!await _playUrl(u, run)) return;
+        }
+        if (widget.malayalam.isEmpty) return _done(run);
       }
-      if (widget.malayalam.isEmpty) return _done(run);
+      // the Malayalam wasn't ready when the screen opened
       if (mounted) setState(() => _part = 'load');
-      final url = await ml;
+      final url = await _ml;
       if (run != _run) return;
       if (mounted) setState(() => _part = 'ml');
       if (url != null) {
         if (await _playUrl(url, run)) _done(run);
         return;
       }
-      // no recording yet: the phone's voice
+      // no recording: the phone's voice
       if (await _tts.isLanguageAvailable('ml-IN') != true) return _done(run);
       await _tts.setLanguage('ml-IN');
       await _tts.setSpeechRate(0.45);
@@ -342,6 +397,7 @@ class _ListenAllButtonState extends State<ListenAllButton> {
 
   void _done(int run) {
     if (run != _run) return;
+    _ready = _prepare();
     widget.onComplete?.call();
     if (mounted) setState(() => _part = '');
   }

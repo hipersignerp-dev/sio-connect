@@ -13,6 +13,7 @@
     <!-- in-app updates (Check for updates in More) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
+        android:networkSecurityConfig="@xml/network_security_config"
         android:label="SIO Connect"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

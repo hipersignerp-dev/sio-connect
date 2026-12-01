@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../home_widget_sync.dart';
@@ -9,6 +8,7 @@ import '../prayer.dart';
 import '../prayer_alarms.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'prayer_sound_screen.dart';
 import 'qibla_screen.dart';
 
 // The Prayer tab: the next prayer with a countdown, today's five times (tap the bell to turn a prayer's reminders
@@ -25,17 +25,13 @@ class _PrayerTabState extends State<PrayerTab> {
   PrayerTimes? _p;
   Set<String> _on = {};
   List<int> _offs = [];
-  String _sound = 'azan';
-  String _soundAfter = 'ayah';
   bool _enabled = true;
   bool _exact = true;
   bool _batteryFree = true;
   bool _fullScreen = true;
   String _brand = '';
   late final AppLifecycleListener _life;
-  String? _custom; // name of the uploaded sound
   Timer? _tick;
-  final _player = AudioPlayer();
 
   @override
   void initState() {
@@ -80,27 +76,21 @@ class _PrayerTabState extends State<PrayerTab> {
     if (p != null) HomeWidgetSync.prayers(p.times);
     final on = await PrayerAlarms.prayersOn();
     final offs = await PrayerAlarms.offsets();
-    final snd = await PrayerAlarms.sound();
-    final sndAfter = await PrayerAlarms.soundAfter();
     final en = await PrayerAlarms.enabled();
     final ex = await PrayerAlarms.exactAllowed();
     final bf = await PrayerAlarms.batteryFree();
     final fs = await PrayerAlarms.fullScreenAllowed();
     final brand = await PrayerAlarms.brand();
-    final custom = await PrayerAlarms.customName();
     if (mounted) {
       setState(() {
         _p = p;
         _on = on;
         _offs = offs;
-        _sound = snd;
-        _soundAfter = sndAfter;
         _enabled = en;
         _exact = ex;
         _batteryFree = bf;
         _fullScreen = fs;
         _brand = brand;
-        _custom = custom;
       });
     }
   }
@@ -158,58 +148,10 @@ class _PrayerTabState extends State<PrayerTab> {
     );
   }
 
-  Future<void> _preview(String v) async {
-    if (v == 'default') return;
-    try {
-      if (v == 'custom') {
-        final path = await PrayerAlarms.customPath();
-        if (path == null) return;
-        await _player.setFilePath(path);
-      } else {
-        await _player.setAsset('assets/sounds/prayer_$v.ogg');
-      }
-      await _player.play();
-    } catch (_) {}
-  }
-
-  Widget _soundPicker(String value, void Function(String) pick) => RadioGroup<String>(
-    groupValue: value,
-    onChanged: (v) {
-      if (v == null) return;
-      pick(v);
-      _preview(v);
-    },
-    child: Column(
-      children: [
-        for (final e in PrayerAlarms.sounds.entries)
-          RadioListTile<String>(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: e.key,
-            title: Text(e.value),
-            subtitle: e.key == 'ayah'
-                ? const Text(
-                    'كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ ۖ ثُمَّ إِلَيْنَا تُرْجَعُونَ\nEvery soul will taste death, then to Us you will return · Mishary Alafasy',
-                  )
-                : null,
-          ),
-        if (_custom != null)
-          RadioListTile<String>(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: 'custom',
-            title: Text(_custom!),
-            subtitle: const Text('Your uploaded sound · plays in full, at alarm volume'),
-          ),
-      ],
-    ),
-  );
-
   @override
   void dispose() {
     _tick?.cancel();
     _life.dispose();
-    _player.dispose();
     super.dispose();
   }
 
@@ -483,81 +425,15 @@ class _PrayerTabState extends State<PrayerTab> {
                 'Reminders after the azan are skipped for Maghrib.',
                 style: TextStyle(color: SioColors.textSecondary, fontSize: 12.5),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Sound at azan time',
-                style: TextStyle(fontWeight: FontWeight.w800, color: SioColors.ink),
-              ),
-              _soundPicker(_sound, (v) {
-                setState(() => _sound = v);
-                PrayerAlarms.save(sound: v);
-              }),
               const SizedBox(height: 8),
-              Text(
-                'Sound for the other reminders (e.g. 15 min after)',
-                style: TextStyle(fontWeight: FontWeight.w800, color: SioColors.ink),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.music_note_outlined, color: SioColors.blue),
+                title: const Text('Reminder sounds and test'),
+                subtitle: const Text('In Settings: azan sound, the ayah after, a test ring'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => push(context, const PrayerSoundScreen()),
               ),
-              _soundPicker(_soundAfter, (v) {
-                setState(() => _soundAfter = v);
-                PrayerAlarms.save(soundAfter: v);
-              }),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    try {
-                      _player.stop();
-                      final name = await PrayerAlarms.pickCustom();
-                      if (name == null) return;
-                      await _load();
-                      if (context.mounted) toast(context, '“$name” will play at azan time');
-                    } catch (e) {
-                      if (context.mounted) toast(context, '$e'.replaceFirst('Exception: ', ''));
-                    }
-                  },
-                  icon: const Icon(Icons.upload_file),
-                  label: Text(_custom == null ? 'Upload a sound (e.g. an azan)' : 'Upload a different sound'),
-                ),
-              ),
-              Text(
-                'Download an azan or any sound you like to your phone, then upload it here.',
-                style: TextStyle(color: SioColors.textSecondary, fontSize: 12.5),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => PrayerAlarms.test(),
-                      icon: const Icon(Icons.notifications_outlined),
-                      label: const Text('Test: azan time'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => PrayerAlarms.test(after: true),
-                      icon: const Icon(Icons.notifications_outlined),
-                      label: const Text('Test: 15 min after'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await PrayerAlarms.test(after: true, delay: const Duration(seconds: 10));
-                        if (context.mounted) toast(context, 'Lock your phone now. It will ring in 10 seconds 🔒');
-                      },
-                      icon: const Icon(Icons.lock_clock),
-                      label: const Text('Test on lock screen (10 s)'),
-                    ),
-                  ],
-                ),
-              ),
-              const _SetReminders(),
-              if (_batteryFree)
-                TextButton.icon(
-                  onPressed: PrayerAlarms.openAutostart,
-                  icon: const Icon(Icons.help_outline, size: 18),
-                  label: const Text('Not ringing when the app is closed? Turn on Auto-start'),
-                ),
             ],
           ],
         ),
@@ -567,76 +443,3 @@ class _PrayerTabState extends State<PrayerTab> {
 }
 
 
-/// "Reminders set": the next ones the phone will actually ring, so anyone can check nothing is missing.
-class _SetReminders extends StatefulWidget {
-  const _SetReminders();
-  @override
-  State<_SetReminders> createState() => _SetRemindersState();
-}
-
-class _SetRemindersState extends State<_SetReminders> {
-  List<(DateTime, String, int)>? _list;
-  bool _open = false;
-
-  Future<void> _load() async {
-    final l = await PrayerAlarms.pending();
-    if (mounted) setState(() => _list = l);
-  }
-
-  String _hm(DateTime t) {
-    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = _list ?? const [];
-    final soon = l.where((e) => e.$1.difference(DateTime.now()).inHours < 24).toList();
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextButton.icon(
-            onPressed: () {
-              setState(() => _open = !_open);
-              if (_open) _load();
-            },
-            icon: Icon(_open ? Icons.expand_less_rounded : Icons.alarm_on_rounded, size: 18),
-            label: Text(_open ? 'Hide the reminders that are set' : 'See the reminders that are set'),
-          ),
-          if (_open && _list != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-              decoration: BoxDecoration(color: SioColors.card, borderRadius: BorderRadius.circular(14)),
-              child: soon.isEmpty
-                  ? Text('No reminders are set for the next 24 hours.', style: TextStyle(color: SioColors.danger))
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Next 24 hours · ${l.length} set this week', style: TextStyle(color: SioColors.textSecondary, fontSize: 12.5)),
-                        const SizedBox(height: 6),
-                        for (final (t, prayer, o) in soon)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
-                              children: [
-                                SizedBox(width: 78, child: Text(_hm(t), style: TextStyle(fontWeight: FontWeight.w700, color: SioColors.text))),
-                                Expanded(
-                                  child: Text(
-                                    o == 0 ? '$prayer · azan' : (o > 0 ? '$prayer · $o min after' : '$prayer · ${-o} min before'),
-                                    style: TextStyle(color: SioColors.text),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-            ),
-        ],
-      ),
-    );
-  }
-}

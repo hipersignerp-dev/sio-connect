@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../update_service.dart';
 import '../photo.dart';
 import 'settings_sheets.dart';
+import 'prayer_sound_screen.dart';
 import '../bug_report.dart';
 import '../widgets.dart';
 import '../location.dart';
@@ -190,6 +191,12 @@ class MoreScreen extends StatelessWidget {
                     await showReminderPicker(context);
                     AppState.i.touch();
                   },
+                ),
+                SioTile(
+                  icon: Icons.music_note_outlined,
+                  title: 'Prayer reminder sounds',
+                  subtitle: 'Azan sound, the ayah after, test',
+                  onTap: () => push(context, const PrayerSoundScreen()),
                 ),
                 SioTile(
                   icon: Icons.palette_outlined,

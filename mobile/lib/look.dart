@@ -19,5 +19,13 @@ class Look {
     if (scale != null) await Api.prefs.setDouble('text_scale', scale);
     apply();
     changes.value++;
+    // The navigator keeps its screens across the theme switch, so redraw every one of them in the new colours.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      void redraw(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(redraw);
+      }
+      WidgetsBinding.instance.rootElement?.visitChildren(redraw);
+    });
   }
 }

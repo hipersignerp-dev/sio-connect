@@ -125,7 +125,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
           SioTile(
             icon: Icons.emoji_events_outlined,
             title: 'Reading leaderboard',
-            subtitle: 'See your rank among all SIO students',
+            subtitle: 'Weekly points: read more, score more. Resets every Monday',
             onTap: () => push(context, const ReadingBoardScreen()),
           ),
           const SizedBox(height: 8),
@@ -2368,7 +2368,7 @@ class _Leaderboard extends StatelessWidget {
   }
 }
 
-/// Reading leaderboard: everyone ranked by reading streak (no weekly reset), with my unit and my friends.
+/// Reading leaderboard: weekly points (reset every Monday), with my unit and my friends.
 class ReadingBoardScreen extends StatefulWidget {
   const ReadingBoardScreen({super.key, this.embedded = false});
   final bool embedded; // inside the Friends tab: no app bar of its own
@@ -2424,7 +2424,7 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    '${p['unit'] ?? ''} · ${_int(p['total'])} days read${p['today'] == true ? ' · ✅ today' : ''}',
+                    '${_int(p['week_days'])} of 7 days this week · 🔥 ${_int(p['streak'])}${p['today'] == true ? ' · ✅ today' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: SioColors.textSecondary, fontSize: 12),
@@ -2432,7 +2432,13 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
                 ],
               ),
             ),
-            Text('🔥 ${_int(p['streak'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${_int(p['points'])}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: SioColors.blue)),
+                Text('points', style: TextStyle(color: SioColors.textSecondary, fontSize: 11)),
+              ],
+            ),
           ],
         ),
       ),
@@ -2465,7 +2471,7 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('YOUR RANK', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.5)),
+                      const Text('THIS WEEK', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.5)),
                       Text(
                         '#${_int(me['rank'])}',
                         style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900),
@@ -2476,14 +2482,14 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
-                      _int(me['total']) == 0
-                          ? 'Read today’s ayah to get on the board'
+                      _int(me['points']) == 0
+                          ? 'Read today’s ayah to get on this week’s board'
                           : _int(me['rank']) == 1
-                          ? 'You’re on top! Keep reading every day to stay there 👑'
+                          ? 'You’re on top this week with ${_int(me['points'])} points 👑'
                           : ahead != null
-                          ? 'Read ${(_int(ahead['streak']) - _int(me['streak']) + 1).clamp(1, 999)} more day(s) in a row to pass '
+                          ? '${_int(me['points'])} points. ${_int(ahead['points']) - _int(me['points']) + 1} more to pass '
                                 '${AppState.callName('${ahead['full_name'] ?? ''}')} 🚀'
-                          : 'Read every day to climb. Your streak decides your rank 🔥',
+                          : '${_int(me['points'])} points this week. Read every day to climb 🚀',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, height: 1.35),
                     ),
                   ),
@@ -2527,10 +2533,42 @@ class _ReadingBoardScreenState extends State<ReadingBoardScreen> {
             ),
             _row(context, me, pinned: true),
           ],
-          const SizedBox(height: 12),
-          Text(
-            'Ranked by your current reading streak, then total days read. One missed day a week is saved by your streak freeze 🧊',
-            style: TextStyle(color: SioColors.textSecondary, fontSize: 12),
+          if (_list(b['last_week']).isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text('LAST WEEK’S TOP 3', style: TextStyle(color: SioColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+            const SizedBox(height: 8),
+            for (final (i, p) in _list(b['last_week']).indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    SizedBox(width: 30, child: Text(['🥇', '🥈', '🥉'][i], style: const TextStyle(fontSize: 18))),
+                    Avatar('${p['full_name'] ?? ''}', radius: 14, light: true, photo: p['photo']),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(p['me'] == true ? 'You' : '${p['full_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Text('${_int(p['points'])} pts', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: SioColors.card, borderRadius: BorderRadius.circular(14)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How points work', style: TextStyle(fontWeight: FontWeight.w800, color: SioColors.ink)),
+                const SizedBox(height: 6),
+                Text(
+                  '• Read the day’s ayah: +10\n'
+                  '• Streak bonus each day: +2 at 3 days, +4 at 7, +6 at 14, +10 at 30+\n'
+                  '• Read all 7 days of the week: +20\n'
+                  '• Starts again every Monday${_int(b['resets_in_days']) > 0 ? ' (in ${_int(b['resets_in_days'])} day${_int(b['resets_in_days']) == 1 ? '' : 's'})' : ''}',
+                  style: TextStyle(color: SioColors.textSecondary, fontSize: 12.5, height: 1.5),
+                ),
+              ],
+            ),
           ),
         ];
       },
