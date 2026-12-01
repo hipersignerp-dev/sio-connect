@@ -551,6 +551,7 @@ class _PrayerTabState extends State<PrayerTab> {
                   ],
                 ),
               ),
+              const _SetReminders(),
               if (_batteryFree)
                 TextButton.icon(
                   onPressed: PrayerAlarms.openAutostart,
@@ -560,6 +561,81 @@ class _PrayerTabState extends State<PrayerTab> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// "Reminders set": the next ones the phone will actually ring, so anyone can check nothing is missing.
+class _SetReminders extends StatefulWidget {
+  const _SetReminders();
+  @override
+  State<_SetReminders> createState() => _SetRemindersState();
+}
+
+class _SetRemindersState extends State<_SetReminders> {
+  List<(DateTime, String, int)>? _list;
+  bool _open = false;
+
+  Future<void> _load() async {
+    final l = await PrayerAlarms.pending();
+    if (mounted) setState(() => _list = l);
+  }
+
+  String _hm(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _list ?? const [];
+    final soon = l.where((e) => e.$1.difference(DateTime.now()).inHours < 24).toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextButton.icon(
+            onPressed: () {
+              setState(() => _open = !_open);
+              if (_open) _load();
+            },
+            icon: Icon(_open ? Icons.expand_less_rounded : Icons.alarm_on_rounded, size: 18),
+            label: Text(_open ? 'Hide the reminders that are set' : 'See the reminders that are set'),
+          ),
+          if (_open && _list != null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              decoration: BoxDecoration(color: SioColors.card, borderRadius: BorderRadius.circular(14)),
+              child: soon.isEmpty
+                  ? Text('No reminders are set for the next 24 hours.', style: TextStyle(color: SioColors.danger))
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Next 24 hours · ${l.length} set this week', style: TextStyle(color: SioColors.textSecondary, fontSize: 12.5)),
+                        const SizedBox(height: 6),
+                        for (final (t, prayer, o) in soon)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              children: [
+                                SizedBox(width: 78, child: Text(_hm(t), style: TextStyle(fontWeight: FontWeight.w700, color: SioColors.text))),
+                                Expanded(
+                                  child: Text(
+                                    o == 0 ? '$prayer · azan' : (o > 0 ? '$prayer · $o min after' : '$prayer · ${-o} min before'),
+                                    style: TextStyle(color: SioColors.text),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+        ],
       ),
     );
   }

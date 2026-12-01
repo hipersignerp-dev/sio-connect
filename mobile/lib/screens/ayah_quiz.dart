@@ -49,7 +49,7 @@ class _QuizSheet extends StatefulWidget {
 }
 
 class _QuizSheetState extends State<_QuizSheet> {
-  static const _deep = Color(0xFF0E3F70);
+  static Color get _deep => SioColors.heading;
   static const _sio = Color(0xFF1A62A8);
   static const _green = Color(0xFF2E9E5B);
   static const _red = Color(0xFFD64545);
@@ -100,8 +100,8 @@ class _QuizSheetState extends State<_QuizSheet> {
         ? NoorMood.celebrate
         : NoorMood.worried;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: SioColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + MediaQuery.of(context).padding.bottom),
@@ -120,7 +120,7 @@ class _QuizSheetState extends State<_QuizSheet> {
                   width: k == _i ? 28 : 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: k <= _i ? _sio : const Color(0xFFCFE5FA),
+                    color: k <= _i ? _sio : SioColors.paleLine,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -186,15 +186,15 @@ class _QuizSheetState extends State<_QuizSheet> {
     final showRight = _picked != null && _right && o == _q.answer;
     final wrong = picked && !_right;
     final bg = showRight
-        ? const Color(0xFFE3F5EA)
+        ? SioColors.greenBg
         : wrong
-        ? const Color(0xFFFDE8E8)
-        : const Color(0xFFF2F7FD);
+        ? SioColors.dangerBg
+        : SioColors.paleBlue;
     final border = showRight
         ? _green
         : wrong
         ? _red
-        : const Color(0xFFCFE5FA);
+        : SioColors.paleLine;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -212,7 +212,7 @@ class _QuizSheetState extends State<_QuizSheet> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(o, style: malayalamStyle(color: const Color(0xFF1F2B38), size: 15.5, weight: FontWeight.w600)),
+                  child: Text(o, style: malayalamStyle(color: SioColors.ink, size: 15.5, weight: FontWeight.w600)),
                 ),
                 if (showRight) const Icon(Icons.check_circle_rounded, color: _green),
                 if (wrong) const Icon(Icons.cancel_rounded, color: _red),

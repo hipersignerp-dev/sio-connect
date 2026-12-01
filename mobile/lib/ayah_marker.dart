@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'theme.dart';
+
 /// The ayah-end marker (۝) from the Mushaf, drawn as an eight-point star around a circle with the number
 /// inside. Used for each lesson on the path: filled when done, outlined in gold for today, faint ahead.
 enum MarkerState { done, today, ahead }
@@ -24,7 +26,7 @@ class AyahMarker extends StatelessWidget {
     final color = switch (state) {
       MarkerState.done => Colors.white,
       MarkerState.today => const Color(0xFF0E3F70),
-      MarkerState.ahead => const Color(0xFF9DB2C8),
+      MarkerState.ahead => SioColors.dark ? const Color(0xFF6E8399) : const Color(0xFF9DB2C8),
     };
     return SizedBox(
       width: size,
@@ -101,15 +103,15 @@ class _MarkerPainter extends CustomPainter {
           ..strokeWidth = 1.4
           ..color = gold);
       case MarkerState.ahead:
-        canvas.drawPath(star, Paint()..color = Colors.white);
+        canvas.drawPath(star, Paint()..color = SioColors.surface);
         canvas.drawPath(star, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.3
-          ..color = const Color(0xFFC9D6E4));
+          ..color = SioColors.dark ? const Color(0xFF3A4A5C) : const Color(0xFFC9D6E4));
         canvas.drawCircle(c, inner, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = const Color(0xFFDCE5EF));
+          ..color = SioColors.dark ? const Color(0xFF2C3844) : const Color(0xFFDCE5EF));
     }
   }
 

@@ -249,6 +249,29 @@ class PrayerAlarms {
     }
   }
 
+  /// The reminders that are set right now (for the Prayer tab), soonest first.
+  static Future<List<(DateTime, String, int)>> pending() async {
+    try {
+      await _init();
+      final p = await _p;
+      final live = {for (final r in await _plugin.pendingNotificationRequests()) r.id};
+      final now = DateTime.now();
+      final out = <(DateTime, String, int)>[];
+      for (final line in p.getStringList('pa_plan') ?? const <String>[]) {
+        final parts = line.split('|');
+        if (parts.length < 4) continue;
+        final when = DateTime.tryParse(parts[0]);
+        final id = int.tryParse(parts[3]) ?? -1;
+        if (when == null || when.isBefore(now) || !live.contains(id)) continue;
+        out.add((when, parts[1], int.tryParse(parts[2]) ?? 0));
+      }
+      out.sort((a, b) => a.$1.compareTo(b.$1));
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
   // ---- the full-screen reminder
   static const initSettings = InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'));
 
@@ -372,7 +395,16 @@ class PrayerAlarms {
   }
 
   /// Clears and sets the reminders for the next 7 days. Safe to call often.
-  static Future<void> schedule() async {
+  /// One plan at a time: opening the app, coming back to it and the daily background job can all ask at
+  /// once, and two plans running together could cancel each other's reminders.
+  static Future<void> _running = Future.value();
+  static Future<void> schedule() {
+    final next = _running.then((_) => _schedule());
+    _running = next.catchError((_) {});
+    return next;
+  }
+
+  static Future<void> _schedule() async {
     try {
       await _init();
       final p = await _p;
@@ -388,6 +420,7 @@ class PrayerAlarms {
       final exact = await exactAllowed();
       final now = DateTime.now();
       final ids = <String>[];
+      final plan = <String>[];
       var n = 0;
       for (final (_, times) in await upcoming()) {
         for (final prayer in PrayerTimes.names) {
@@ -402,21 +435,40 @@ class PrayerAlarms {
             final snd = o == 0 ? sndAzan : sndAfter;
             final (title, text) = _text(prayer, at, o);
             final body = snd == 'ayah' ? withAyah(text) : text;
-            await _plugin.zonedSchedule(
-              id,
-              title,
-              body,
-              tz.TZDateTime.from(when.toUtc(), tz.UTC),
-              await _details(snd, big: body, fullScreen: o > 0),
-              // alarmClock: rings like a real alarm, even in battery saver and while the app is closed
-              payload: 'prayer|$prayer|$o',
-              androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle,
-            );
-            ids.add('$id');
+            // each reminder on its own: one that fails must not stop the ones after it
+            try {
+              await _plugin.zonedSchedule(
+                id,
+                title,
+                body,
+                tz.TZDateTime.from(when.toUtc(), tz.UTC),
+                await _details(snd, big: body, fullScreen: o > 0),
+                payload: 'prayer|$prayer|$o',
+                androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle,
+              );
+              ids.add('$id');
+              plan.add('${when.toIso8601String()}|$prayer|$o|$id');
+            } catch (_) {
+              // try once more the plain way: built-in sound, no full screen
+              try {
+                await _plugin.zonedSchedule(
+                  id,
+                  title,
+                  body,
+                  tz.TZDateTime.from(when.toUtc(), tz.UTC),
+                  await _details('chime', big: body),
+                  payload: 'prayer|$prayer|$o',
+                  androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                );
+                ids.add('$id');
+                plan.add('${when.toIso8601String()}|$prayer|$o|$id');
+              } catch (_) {}
+            }
           }
         }
       }
       await p.setStringList('pa_ids', ids);
+      await p.setStringList('pa_plan', plan);
     } catch (_) {
       // reminders are a convenience; never block the app
     }

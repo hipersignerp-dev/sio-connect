@@ -616,7 +616,7 @@ class _LinePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 3
-      ..color = const Color(0xFFC9D8E8);
+      ..color = SioColors.paleLine;
     for (final m in ahead.computeMetrics()) {
       for (var d = 0.0; d < m.length; d += 12) {
         canvas.drawPath(m.extractPath(d, math.min(d + 6, m.length)), dash);

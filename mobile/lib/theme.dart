@@ -18,6 +18,12 @@ class SioColors {
   static Color get cardHigh => _p(0xFFE3ECF5, 0xFF243039);
   static Color get border => _p(0xFFDDE6EF, 0xFF2C3844);
 
+  // The SIO light-blue look of the newer screens, with dark-mode partners.
+  static Color get page => _p(0xFFEFF6FD, 0xFF0F1419); // screen background
+  static Color get surface => _p(0xFFFFFFFF, 0xFF1A2129); // cards
+  static Color get heading => _p(0xFF0E3F70, 0xFFDCE9F7); // deep blue titles
+  static Color get paleBlue => _p(0xFFE6F2FD, 0xFF16263A);
+  static Color get paleLine => _p(0xFFCFE5FA, 0xFF2C3844);
   static Color get green => _p(0xFF1E8E3E, 0xFF4CC26E);
   static Color get greenBg => _p(0xFFCDEED6, 0xFF173A24);
   static Color get danger => _p(0xFFC62828, 0xFFEF5350);

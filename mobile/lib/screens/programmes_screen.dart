@@ -33,10 +33,10 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFEFF6FD),
+    backgroundColor: SioColors.page,
     appBar: AppBar(
-      backgroundColor: const Color(0xFFEFF6FD),
-      surfaceTintColor: const Color(0xFFEFF6FD),
+      backgroundColor: SioColors.page,
+      surfaceTintColor: SioColors.page,
       automaticallyImplyLeading: false,
       title: const Text('Programmes', style: TextStyle(fontWeight: FontWeight.w800)),
       actions: [
@@ -161,11 +161,12 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
     }
   }
 
-  static const _deep = Color(0xFF0E3F70);
+  static Color get _deep => SioColors.heading;
+  static const _deepFixed = Color(0xFF0E3F70);
   static const _sio = Color(0xFF1A62A8);
   static const _mid = Color(0xFF2F7BC4);
   static const _light = Color(0xFF5AA6E8);
-  static const _grey = Color(0xFF5B6B7C);
+  static Color get _grey => SioColors.textSecondary;
 
   /// A picture for the kind of programme, from its type or title.
   static String _emoji(Map e) {
@@ -203,7 +204,7 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFF2B3A4A), fontSize: 14.5, fontWeight: FontWeight.w600),
+            style: TextStyle(color: SioColors.text, fontSize: 14.5, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -224,7 +225,7 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: Colors.white,
+          color: SioColors.surface,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -243,16 +244,16 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
                           '${e['title']}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: _deep),
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: _deep),
                         ),
                         Text(
                           [if (d != null) DateFormat('d MMM').format(d), where].join(' · '),
-                          style: const TextStyle(color: _grey, fontSize: 13),
+                          style: TextStyle(color: _grey, fontSize: 13),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: _grey),
+                  Icon(Icons.chevron_right, color: _grey),
                 ],
               ),
             ),
@@ -264,7 +265,7 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Material(
-        color: Colors.white,
+        color: SioColors.surface,
         elevation: 0,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
@@ -301,7 +302,7 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
                             ),
                             Text(
                               d == null ? '–' : DateFormat('d').format(d),
-                              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.1, color: _deep),
+                              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.1, color: _deepFixed),
                             ),
                             Text(
                               d == null ? '' : DateFormat('MMM').format(d).toUpperCase(),
@@ -339,7 +340,7 @@ class _ProgrammeRowState extends State<_ProgrammeRow> {
                       '${e['title']}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: _deep, height: 1.2),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: _deep, height: 1.2),
                     ),
                     const SizedBox(height: 4),
                     if (d != null) _info(Icons.schedule_rounded, DateFormat('EEEE, h:mm a').format(d)),
