@@ -169,7 +169,16 @@ class _FriendsListState extends State<_FriendsList> {
           ),
         ],
         if (friends.isNotEmpty) ...[
-          SectionTitle('Today: $watered of ${friends.length} have read'),
+          Row(
+            children: [
+              Expanded(child: SectionTitle('Today: $watered of ${friends.length} have read')),
+              if (watered < friends.length)
+                _NudgeAll(members: [
+                  for (final p in friends)
+                    if (_m(p['reading'])['today'] != true) '${p['member']}',
+                ]),
+            ],
+          ),
           for (final p in friends) _FriendSprout(p: p),
         ],
       ];
@@ -255,4 +264,49 @@ class _FriendSprout extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// "Nudge all": one tap reminds every friend who hasn't read today.
+class _NudgeAll extends StatefulWidget {
+  const _NudgeAll({required this.members});
+  final List<String> members;
+  @override
+  State<_NudgeAll> createState() => _NudgeAllState();
+}
+
+class _NudgeAllState extends State<_NudgeAll> {
+  bool _busy = false;
+  bool _done = false;
+
+  Future<void> _go() async {
+    setState(() => _busy = true);
+    var sent = 0, already = 0;
+    for (final m in widget.members) {
+      try {
+        final r = _m(await Api.call('${Api.m}nudge', {'member': m}));
+        r['already'] == 1 ? already++ : sent++;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _done = true;
+    });
+    toast(
+      context,
+      sent > 0
+          ? 'Nudged $sent friend${sent == 1 ? '' : 's'} 👋${already > 0 ? ' ($already already today)' : ''}'
+          : 'Everyone was already nudged today',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: _busy || _done ? null : _go,
+    icon: _busy
+        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+        : Icon(_done ? Icons.check_rounded : Icons.waving_hand_outlined, size: 18),
+    label: Text(_done ? 'Nudged' : 'Nudge all (${widget.members.length})'),
+  );
 }

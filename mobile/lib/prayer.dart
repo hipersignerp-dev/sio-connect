@@ -55,19 +55,48 @@ class PrayerTimes {
         await Geolocator.openAppSettings();
       }
       if (p == LocationPermission.always || p == LocationPermission.whileInUse) {
-        Position? pos;
-        try {
-          // a fresh fix first: the last known one can be from another town
-          pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 8)),
-          );
-        } catch (_) {
-          pos = await Geolocator.getLastKnownPosition();
+        final pos = await _fix();
+        if (pos != null) {
+          await prefs.setString('prayer_last_fix', '${pos.latitude},${pos.longitude}');
+          return (pos.latitude, pos.longitude, await _town(pos.latitude, pos.longitude));
         }
-        if (pos != null) return (pos.latitude, pos.longitude, await _town(pos.latitude, pos.longitude));
+        // no fix right now (indoors, no signal): the last place we knew, if any
+        final last = (prefs.getString('prayer_last_fix') ?? '').split(',');
+        if (last.length == 2) {
+          final la = double.tryParse(last[0]), lo = double.tryParse(last[1]);
+          if (la != null && lo != null) return (la, lo, await _town(la, lo));
+        }
       }
     } catch (_) {}
     return (ottapalam.$1, ottapalam.$2, fallbackName);
+  }
+
+  /// A location fix, trying the ways phones differ in: a recent saved one, then Google's fused location,
+  /// then the phone's own GPS/network location, then any saved one at all.
+  static Future<Position?> _fix() async {
+    Position? last;
+    try {
+      last = await Geolocator.getLastKnownPosition();
+      if (last != null && DateTime.now().difference(last.timestamp).inMinutes < 30) return last;
+    } catch (_) {}
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: AndroidSettings(accuracy: LocationAccuracy.medium, timeLimit: const Duration(seconds: 12)),
+      );
+    } catch (_) {}
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: AndroidSettings(
+          accuracy: LocationAccuracy.low,
+          forceLocationManager: true,
+          timeLimit: const Duration(seconds: 12),
+        ),
+      );
+    } catch (_) {}
+    try {
+      last ??= await Geolocator.getLastKnownPosition(forceAndroidLocationManager: true);
+    } catch (_) {}
+    return last; // older, but better than another town
   }
 
   /// Shown when the phone's location can't be used.

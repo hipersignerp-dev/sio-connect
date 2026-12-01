@@ -68,7 +68,7 @@ class _PrayerTabState extends State<PrayerTab> {
       HomeWidgetSync.prayers(p.times);
       await PrayerAlarms.schedule();
       if (mounted && p.isFallback) {
-        toast(context, 'Turn on location for SIO Connect to get times for where you are');
+        toast(context, 'Couldn’t find your location just now. Check that location is on and allowed, then tap again.');
       } else if (mounted) {
         toast(context, 'Prayer times for ${p.place} 📍');
       }
