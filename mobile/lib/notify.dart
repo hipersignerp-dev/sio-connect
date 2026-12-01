@@ -88,7 +88,7 @@ class Notify {
           channelDescription: 'A reminder once or twice a day, only if you haven’t read yet',
           importance: Importance.high,
           priority: Priority.high,
-          largeIcon: DrawableResourceAndroidBitmap('noor_${mood.name}'),
+          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher_foreground'),
           styleInformation: const DefaultStyleInformation(true, true),
         ),
       ),

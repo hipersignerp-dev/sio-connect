@@ -194,7 +194,7 @@ class PrayerAlarms {
             sound: UriAndroidNotificationSound(uri),
             styleInformation: style,
             fullScreenIntent: fullScreen,
-            largeIcon: const DrawableResourceAndroidBitmap('noor_hello'),
+            largeIcon: const DrawableResourceAndroidBitmap('ic_launcher_foreground'),
           ),
         );
       }
@@ -214,7 +214,7 @@ class PrayerAlarms {
         sound: sound == 'default' ? null : RawResourceAndroidNotificationSound('prayer_$sound'),
         styleInformation: style,
         fullScreenIntent: fullScreen,
-        largeIcon: const DrawableResourceAndroidBitmap('noor_hello'),
+        largeIcon: const DrawableResourceAndroidBitmap('ic_launcher_foreground'),
       ),
     );
   }

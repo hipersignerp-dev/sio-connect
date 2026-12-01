@@ -95,6 +95,18 @@ class _PrayerSoundScreenState extends State<PrayerSoundScreen> {
     ),
   );
 
+  /// Rings a test reminder; if Android refuses it, says why instead of doing nothing.
+  Future<bool> _test(BuildContext context, {bool after = false, Duration? delay}) async {
+    try {
+      await _player.stop();
+      await PrayerAlarms.test(after: after, delay: delay);
+      return true;
+    } catch (e) {
+      if (context.mounted) toast(context, 'Couldn’t ring the test: $e');
+      return false;
+    }
+  }
+
   Widget _title(String t) => Padding(
     padding: const EdgeInsets.only(top: 14),
     child: Text(t, style: TextStyle(fontWeight: FontWeight.w800, color: SioColors.ink, fontSize: 15)),
@@ -139,19 +151,20 @@ class _PrayerSoundScreenState extends State<PrayerSoundScreen> {
           runSpacing: 4,
           children: [
             OutlinedButton.icon(
-              onPressed: () => PrayerAlarms.test(),
+              onPressed: () => _test(context),
               icon: const Icon(Icons.notifications_outlined),
               label: const Text('Azan time'),
             ),
             OutlinedButton.icon(
-              onPressed: () => PrayerAlarms.test(after: true),
+              onPressed: () => _test(context, after: true),
               icon: const Icon(Icons.notifications_outlined),
               label: const Text('15 min after'),
             ),
             OutlinedButton.icon(
               onPressed: () async {
-                await PrayerAlarms.test(after: true, delay: const Duration(seconds: 10));
-                if (context.mounted) toast(context, 'Lock your phone now. It will ring in 10 seconds 🔒');
+                if (await _test(context, after: true, delay: const Duration(seconds: 10)) && context.mounted) {
+                  toast(context, 'Lock your phone now. It will ring in 10 seconds 🔒');
+                }
               },
               icon: const Icon(Icons.lock_clock),
               label: const Text('On lock screen (10 s)'),
